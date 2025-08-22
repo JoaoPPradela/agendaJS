@@ -1,115 +1,134 @@
-
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Agenda</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>📘 Minha Agenda</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <input id="tarefa" type="text" placeholder="Insira aqui sua tarefa"></input>
-    <input id="seleciona-data" type="date"  />
-    <button onclick="adicionarTarefa()">Adicionar Tarefa</button>
-    <div id="lista-de-tarefas"></div>
-    <script>
 
-        //Seção de Modelagem
+  <h1>📋 Minha Lista de Tarefas</h1>
 
-        let afazeres
-        const afazeresSalvos = JSON.parse(localStorage.getItem('afazeres'))
-        if(Array.isArray(afazeresSalvos)){
-            afazeres = afazeresSalvos;
+  <div class="inputs">
+    <input id="tarefa" type="text" placeholder="O que você precisa fazer?" />
+    <input id="seleciona-data" type="date" />
+    <button onclick="adicionarTarefa()">➕ Adicionar</button>
+  </div>
 
-        }else{
-            afazeres = [
-            {
-                nome: "Lavar a louça",
-                data: "15-08-2025",
-                id: "id1"
-            },
-            {
-                nome: "Lavar banheiro",
-                data: "20-08-2025",
-                id: "id2"
-            },
-            {
-                nome: "Estender roupa",
-                data: "25-08-2025",
-                id:"id3"
-            },
-            {
-                nome: "Assistir jogo do Corinthians",
-                data: "16-08-2025",
-                id: "id4"
-            }
-        ];
-        }
-        
+  <!-- Mensagem dinâmica -->
+  <div id="aviso"></div>
 
-        const salvarTarefas = () => localStorage.setItem("afazeres", JSON.stringify(afazeres));
-        //console.log(JSON.stringify(afazeres));
-        salvarTarefas();
+  <!-- Contador -->
+  <div id="contador-tarefas">Você tem 0 tarefas pendentes</div>
 
-        //Seção de Visualizção 
+  <!-- Onde as tarefas aparecem -->
+  <div id="lista-de-tarefas"></div>
 
-                const renderizar = () =>{
-            document.getElementById('lista-de-tarefas').innerHTML = "";
-            afazeres.forEach(
-                (tarefa) => {
-                 const elemento = document.createElement('div');
-                 elemento.innerHTML = tarefa.nome + " " + tarefa.data
+  <script>
+    let afazeres = JSON.parse(localStorage.getItem('afazeres')) || [];
 
-                 const botaoApagar = document.createElement('button');
-                 botaoApagar.innerText = 'Apagar';
-                 botaoApagar.id = tarefa.id
-                 botaoApagar.onclick = apagarTarefa;
-                 elemento.appendChild( botaoApagar);
+    const salvarTarefas = () => {
+      localStorage.setItem("afazeres", JSON.stringify(afazeres));
+    };
 
-     
-                 const listaDeTarefas = document.getElementById('lista-de-tarefas');
-                 listaDeTarefas.appendChild( elemento );
-                 
-                }
-            );
-        }
+    const mostrarMensagem = (mensagem, tipo = "erro") => {
+      const aviso = document.getElementById('aviso');
+      aviso.innerText = (tipo === "sucesso" ? "✅ " : "⚠️ ") + mensagem;
+      aviso.style.backgroundColor = tipo === "sucesso" ? "#2ecc71" : "#ff6b6b";
+      aviso.style.borderLeftColor = tipo === "sucesso" ? "#1e8449" : "#c0392b";
+      aviso.style.display = 'block';
 
-        const adicionarTarefa = () => {
-            const campoTarefa = document.getElementById('tarefa');
-            const tarefa = campoTarefa.value;
+      if (tipo === "sucesso") {
+        setTimeout(() => aviso.style.display = 'none', 2500);
+      }
+    };
 
-            const campoData = document.getElementById('seleciona-data');
-            const prazo = campoData.value;
+    const atualizarContador = () => {
+      const contador = document.getElementById("contador-tarefas");
+      contador.innerText = `Você tem ${afazeres.length} tarefa${afazeres.length !== 1 ? 's' : ''} pendente${afazeres.length !== 1 ? 's' : ''}`;
+    };
 
-            const cron = "" + new Date().getTime();
+    const renderizar = () => {
+      const lista = document.getElementById('lista-de-tarefas');
+      lista.innerHTML = "";
 
-            afazeres.push(
-                {
-                    nome: tarefa,
-                    data: prazo,
-                    id: cron
-                }
-            )
-            salvarTarefas();
-            renderizar();
-        }
+      afazeres.forEach((tarefa) => {
+        const elemento = document.createElement('div');
+        elemento.classList.add("card");
 
-       const apagarTarefa =(evento) => {
-            const botaoApagar = evento.target;
-            const idASerApagado = botaoApagar.id;
-            afazeres = afazeres.filter((tarefa)=>{
-                if( tarefa.id === idASerApagado ){
-                    return false;
-                }else{
-                    return true;
-                }
-            });
-            renderizar();
-            salvarTarefas();
+        const textoTarefa = document.createElement('span');
+        textoTarefa.innerText = `${tarefa.nome} - ${tarefa.data}`;
+
+        const containerBotoes = document.createElement('div');
+        containerBotoes.style.display = 'flex';
+        containerBotoes.style.gap = '10px';
+
+        const botaoConcluir = document.createElement('button');
+        botaoConcluir.innerText = '✔️ Concluir';
+        botaoConcluir.onclick = () => {
+          elemento.classList.toggle('concluida');
+          mostrarMensagem("Tarefa marcada como concluída!", "sucesso");
         };
 
+        const botaoApagar = document.createElement('button');
+        botaoApagar.innerText = '🗑️ Apagar';
+        botaoApagar.id = tarefa.id;
+        botaoApagar.onclick = () => {
+          const confirmar = confirm("Tem certeza que deseja apagar esta tarefa?");
+          if (confirmar) {
+            apagarTarefa(tarefa.id);
+          }
+        };
 
+        containerBotoes.appendChild(botaoConcluir);
+        containerBotoes.appendChild(botaoApagar);
 
-        renderizar();
-    </script>
+        elemento.appendChild(textoTarefa);
+        elemento.appendChild(containerBotoes);
+
+        lista.appendChild(elemento);
+        elemento.classList.add("fade-in");
+      });
+
+      atualizarContador();
+    };
+
+    const adicionarTarefa = () => {
+      const campoTarefa = document.getElementById('tarefa');
+      const campoData = document.getElementById('seleciona-data');
+
+      const tarefa = campoTarefa.value.trim();
+      const prazo = campoData.value;
+
+      if (!tarefa && !prazo) return mostrarMensagem("📝 Por favor, preencha a tarefa e a data!");
+      if (!tarefa) return mostrarMensagem("📌 O que você vai fazer?");
+      if (!prazo) return mostrarMensagem("📅 Escolha uma data!");
+
+      const novaTarefa = {
+        nome: tarefa,
+        data: prazo,
+        id: new Date().getTime().toString()
+      };
+
+      afazeres.push(novaTarefa);
+      salvarTarefas();
+      renderizar();
+
+      campoTarefa.value = "";
+      campoData.value = "";
+
+      mostrarMensagem("Tarefa adicionada com sucesso!", "sucesso");
+    };
+
+    const apagarTarefa = (id) => {
+      afazeres = afazeres.filter(tarefa => tarefa.id !== id);
+      salvarTarefas();
+      renderizar();
+      mostrarMensagem("Tarefa apagada.", "sucesso");
+    };
+
+    renderizar();
+  </script>
 </body>
 </html>
